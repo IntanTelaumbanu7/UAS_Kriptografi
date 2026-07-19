@@ -1,0 +1,780 @@
+{% extends 'base.html' %}
+{% block content %}
+<div id="landing" class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card hero-card module-card p-4 mb-4">
+            <div class="module-header mb-3">
+                <div>
+                    <span class="icon-badge"><i class="fas fa-shield-alt"></i></span>
+                    <h1 class="mt-3">WEB SIMULASI ALGORITMA KRIPTOGRAFI DES, S-DES, AES, DAN S-AES</h1>
+                    <p class="text-muted">Praktikkan enkripsi dan dekripsi menggunakan DES, S-DES, AES-128, dan S-AES. Lihat proses lengkap dalam setiap langkah dan bandingkan hasil secara langsung.</p>
+                </div>
+            </div>
+            <div class="row text-center">
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card module-card p-3 h-100 hover-card">
+                        <i class="fas fa-lock fa-2x text-primary mb-2"></i>
+                        <h5>DES</h5>
+                        <p class="text-muted">Standard kriptografi klasik.</p>
+                        <a href="#des" class="btn btn-outline-primary btn-sm mt-2">Mulai</a>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card module-card p-3 h-100 hover-card">
+                        <i class="fas fa-key fa-2x text-success mb-2"></i>
+                        <h5>S-DES</h5>
+                        <p class="text-muted">Versi sederhana DES.</p>
+                        <a href="#sdes" class="btn btn-outline-success btn-sm mt-2">Mulai</a>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card module-card p-3 h-100 hover-card">
+                        <i class="fas fa-cubes fa-2x text-warning mb-2"></i>
+                        <h5>AES-128</h5>
+                        <p class="text-muted">Algoritma AES modern.</p>
+                        <a href="#aes" class="btn btn-outline-warning btn-sm mt-2">Mulai</a>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card module-card p-3 h-100 hover-card">
+                        <i class="fas fa-project-diagram fa-2x text-danger mb-2"></i>
+                        <h5>S-AES</h5>
+                        <p class="text-muted">AES sederhana untuk pembelajaran.</p>
+                        <a href="#saes" class="btn btn-outline-danger btn-sm mt-2">Mulai</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card module-card p-4 mb-4">
+            <h4>Fitur Utama</h4>
+            <ul class="list-unstyled text-muted">
+                <li>✔ Input otomatis contoh standar</li>
+                <li>✔ Mode enkripsi dan dekripsi</li>
+                <li>✔ Dark Mode dan Light Mode</li>
+                <li>✔ Tampilan detail langkah demi langkah</li>
+                <li>✔ Copy hasil cepat</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% macro render_des_steps(result) %}
+<div class="detail-card">
+    <h5>Generate Key</h5>
+    <dl>
+        {% for step in result.key_schedule %}
+            {% if step.step is defined %}
+                <dt>{{ step.step }}</dt>
+                <dd>{{ step.value }}</dd>
+            {% else %}
+                <dt>Round {{ step.round }}</dt>
+                <dd>C: {{ step.C }}<br>D: {{ step.D }}<br>PC-2: {{ step.PC2 }}</dd>
+            {% endif %}
+        {% endfor %}
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Proses Permutasi & Round</h5>
+    <div class="timeline-step"><strong>Initial Permutation (IP)</strong><br>{{ result.ip }}</div>
+    {% for round in result.rounds %}
+        <div class="detail-card">
+            <h6>Round {{ round.round }}</h6>
+            <dl>
+                <dt>Expansion</dt><dd>{{ round.E }}</dd>
+                <dt>XOR dengan Subkey</dt><dd>{{ round.XOR }}</dd>
+                <dt>S-Box</dt><dd>{% for box in round.S %}{{ box.output }}{% if not loop.last %} {% endif %}{% endfor %}</dd>
+                <dt>Permutation P</dt><dd>{{ round.P }}</dd>
+                <dt>XOR dengan Left</dt><dd>{{ round.newR }}</dd>
+                <dt>Swap</dt><dd>{{ 'Ya' if round.swapped else 'Tidak' }}</dd>
+            </dl>
+        </div>
+    {% endfor %}
+    <div class="detail-card">
+        <h5>Final Permutation (IP⁻¹)</h5>
+        <p>{{ result.output }}</p>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro render_sdes_steps(result) %}
+<div class="detail-card">
+    <h5>Input</h5>
+    <dl>
+        <dt>Plaintext / Ciphertext</dt><dd>{{ result.input }}</dd>
+        <dt>Key</dt><dd>{{ result.key }}</dd>
+        <dt>Mode</dt><dd>{{ 'Enkripsi' if result.mode == 'encrypt' else 'Dekripsi' }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Generate Keys</h5>
+    <dl>
+        <dt>Input Key (10 bit)</dt>
+        <dd>{{ result.key }}</dd>
+        <dt>P10</dt>
+        <dd>{{ '3 5 2 7 4 10 1 9 8 6' }}</dd>
+        <dt>Hasil P10</dt>
+        <dd>{{ result.key_schedule[0].value }}</dd>
+        <dt>Split</dt>
+        <dd>Left: {{ result.key_schedule[0].left }}<br>Right: {{ result.key_schedule[0].right }}</dd>
+    </dl>
+    <dl>
+        <dt>Left Shift 1 (LS-1)</dt>
+        <dd>Left sebelum shift: {{ result.key_schedule[1].left_before }}<br>Right sebelum shift: {{ result.key_schedule[1].right_before }}<br>Left setelah shift: {{ result.key_schedule[1].left_after }}<br>Right setelah shift: {{ result.key_schedule[1].right_after }}</dd>
+        <dt>Gabungan hasil LS-1</dt>
+        <dd>{{ result.key_schedule[1].LS1 }}</dd>
+        <dt>P8</dt>
+        <dd>{{ '6 3 7 4 8 5 10 9' }}</dd>
+        <dt>Subkey K1</dt>
+        <dd>{{ result.key_schedule[1].K1 }}</dd>
+    </dl>
+    <dl>
+        <dt>Left Shift 2 (LS-2)</dt>
+        <dd>Left sebelum shift: {{ result.key_schedule[2].left_before }}<br>Right sebelum shift: {{ result.key_schedule[2].right_before }}<br>Left setelah shift: {{ result.key_schedule[2].left_after }}<br>Right setelah shift: {{ result.key_schedule[2].right_after }}</dd>
+        <dt>Gabungan hasil LS-2</dt>
+        <dd>{{ result.key_schedule[2].LS2 }}</dd>
+        <dt>P8</dt>
+        <dd>{{ '6 3 7 4 8 5 10 9' }}</dd>
+        <dt>Subkey K2</dt>
+        <dd>{{ result.key_schedule[2].K2 }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Initial Permutation</h5>
+    <dl>
+        <dt>IP Table</dt>
+        <dd>{{ '2 6 3 1 4 8 5 7' }}</dd>
+        <dt>Hasil Initial Permutation</dt>
+        <dd>{{ result.ip }}</dd>
+    </dl>
+</div>
+{% for round in result.rounds %}
+    <div class="detail-card">
+        <h5>Round Function {{ round.round }}</h5>
+        <dl>
+            <dt>Input Left</dt><dd>{{ round.L }}</dd>
+            <dt>Input Right</dt><dd>{{ round.R }}</dd>
+            <dt>Expansion / Permutation (E/P)</dt>
+            <dd>{{ '4 1 2 3 2 3 4 1' }}</dd>
+            <dt>Hasil Expansion</dt>
+            <dd>{{ round.fk.expanded }}</dd>
+            <dt>XOR dengan Subkey</dt>
+            <dd>Subkey: {{ round.key }}<br>Hasil XOR: {{ round.fk.xor }}</dd>
+            <dt>Pisahkan menjadi</dt>
+            <dd>4-bit kiri: {{ round.fk.left_half }}<br>4-bit kanan: {{ round.fk.right_half }}</dd>
+            <dt>S-Box S0</dt>
+            <dd>Input: {{ round.fk.S0.in }}<br>Baris: {{ round.fk.S0.row }}<br>Kolom: {{ round.fk.S0.col }}<br>Output: {{ round.fk.S0.out }}</dd>
+            <dt>S-Box S1</dt>
+            <dd>Input: {{ round.fk.S1.in }}<br>Baris: {{ round.fk.S1.row }}<br>Kolom: {{ round.fk.S1.col }}<br>Output: {{ round.fk.S1.out }}</dd>
+            <dt>Gabungkan output S0 dan S1</dt>
+            <dd>{{ round.fk.merged }}</dd>
+            <dt>Permutasi P4</dt>
+            <dd>{{ '2 4 3 1' }}</dd>
+            <dt>Hasil P4</dt>
+            <dd>{{ round.fk.P4 }}</dd>
+            <dt>XOR dengan Left</dt>
+            <dd>{{ round.fk.output }}</dd>
+            <dt>Left Baru</dt>
+            <dd>{{ round.newL }}</dd>
+            <dt>Gabungkan dengan Right</dt>
+            <dd>{{ round.fk.output ~ round.R if round.round == 1 else round.newL ~ round.newR }}</dd>
+            <dt>Swap</dt>
+            <dd>Hasil sebelum Swap: {{ round.fk.output ~ round.R if round.round == 1 else round.newL ~ round.newR }}<br>Hasil sesudah Swap: {{ round.newL ~ round.newR }}</dd>
+        </dl>
+    </div>
+{% endfor %}
+<div class="detail-card">
+    <h5>Final Permutation</h5>
+    <dl>
+        <dt>Gabungan akhir Left dan Right</dt>
+        <dd>{{ result.preoutput }}</dd>
+        <dt>IP⁻¹ Table</dt>
+        <dd>{{ '4 1 3 5 7 2 8 6' }}</dd>
+        <dt>Hasil Final Permutation</dt>
+        <dd>{{ result.output }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Hasil Akhir</h5>
+    <dl>
+        <dt>Plaintext / Ciphertext</dt><dd>{{ result.input }}</dd>
+        <dt>Key</dt><dd>{{ result.key }}</dd>
+        <dt>Mode</dt><dd>{{ 'Enkripsi' if result.mode == 'encrypt' else 'Dekripsi' }}</dd>
+        <dt>Output Binary</dt><dd>{{ result.output }}</dd>
+        <dt>Output Hexadecimal</dt><dd>{{ result.output_hex }}</dd>
+    </dl>
+</div>
+{% endmacro %}
+
+{% macro render_aes_steps(result) %}
+<div class="detail-card">
+    <h5>Input</h5>
+    <dl>
+        <dt>Plaintext / Ciphertext</dt><dd>{{ result.input }}</dd>
+        <dt>Key</dt><dd>{{ result.key }}</dd>
+        <dt>Mode</dt><dd>{{ 'Enkripsi' if result.mode == 'encrypt' else 'Dekripsi' }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Initial State</h5>
+    <dl>
+        <dt>Input State</dt>
+        {% for row in result.logs.input_state %}
+            <dd>{{ row }}</dd>
+        {% endfor %}
+        <dt>Initial Round Key</dt>
+        <dd>{{ result.logs.initial_roundkey | join(' ') }}</dd>
+        <dt>After AddRoundKey</dt>
+        {% for row in result.logs.after_initial_addroundkey %}
+            <dd>{{ row }}</dd>
+        {% endfor %}
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Key Schedule</h5>
+    {% for key in result.logs.key_schedule %}
+        <dl>
+            <dt>Round {{ loop.index0 }}</dt>
+            {% for row in key %}
+                <dd>{{ row }}</dd>
+            {% endfor %}
+        </dl>
+    {% endfor %}
+</div>
+<div class="detail-card">
+    <h5>Key Expansion Details</h5>
+    {% for schedule in result.logs.key_schedule_detail %}
+        <div class="detail-card">
+            <h6>Round {{ schedule.round }}</h6>
+            {% if schedule.key_step %}
+                <dl>
+                    <dt>Last word</dt><dd>{{ schedule.key_step.input_word | join(' ') }}</dd>
+                    <dt>XOR input</dt><dd>{{ schedule.key_step.xor_input | join(' ') }}</dd>
+                    <dt>RotWord</dt><dd>{{ schedule.key_step.rot_word | join(' ') }}</dd>
+                    <dt>SubWord</dt><dd>{{ schedule.key_step.sub_word | join(' ') }}</dd>
+                    <dt>Rcon</dt><dd>{{ schedule.key_step.rcon }}</dd>
+                    <dt>After Rcon</dt><dd>{{ schedule.key_step.after_rcon | join(' ') }}</dd>
+                    <dt>Expanded Word</dt><dd>{{ schedule.key_step.word | join(' ') }}</dd>
+                </dl>
+            {% else %}
+                <dl>
+                    <dt>Initial key</dt>
+                    <dd>{{ schedule.key | join(' ') }}</dd>
+                </dl>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+
+{% if result.mode == 'encrypt' %}
+    {% for round in result.logs.rounds %}
+        <div class="detail-card">
+            <h6>Round {{ round.round }}</h6>
+            <dl>
+                <dt>SubBytes</dt><dd>{{ round.subbytes | join(' ') }}</dd>
+                <dt>ShiftRows</dt><dd>{{ round.shiftrows | join(' ') }}</dd>
+                <dt>MixColumns</dt><dd>{{ round.mixcolumns | join(' ') }}</dd>
+                <dt>Round Key</dt><dd>{{ round.roundkey | join(' ') }}</dd>
+                <dt>Hasil AddRoundKey</dt><dd>{{ round.addroundkey | join(' ') }}</dd>
+                <dt>Output</dt><dd>{{ round.result | join(' ') }}</dd>
+            </dl>
+        </div>
+    {% endfor %}
+    <div class="detail-card">
+        <h5>Final Round</h5>
+        <dl>
+            <dt>SubBytes</dt><dd>{{ result.logs.final_round.subbytes | join(' ') }}</dd>
+            <dt>ShiftRows</dt><dd>{{ result.logs.final_round.shiftrows | join(' ') }}</dd>
+            <dt>Round Key</dt><dd>{{ result.logs.final_round.roundkey | join(' ') }}</dd>
+            <dt>Hasil AddRoundKey</dt><dd>{{ result.logs.final_round.result | join(' ') }}</dd>
+        </dl>
+    </div>
+{% else %}
+    {% for round in result.logs.rounds %}
+        <div class="detail-card">
+            <h6>Round {{ round.round }}</h6>
+            <dl>
+                <dt>InvShiftRows</dt><dd>{{ round.inv_shiftrows | join(' ') }}</dd>
+                <dt>InvSubBytes</dt><dd>{{ round.inv_subbytes | join(' ') }}</dd>
+                <dt>Round Key</dt><dd>{{ round.roundkey | join(' ') }}</dd>
+                <dt>Hasil AddRoundKey</dt><dd>{{ round.addroundkey | join(' ') }}</dd>
+                <dt>InvMixColumns</dt><dd>{{ round.inv_mixcolumns | join(' ') }}</dd>
+                <dt>Output</dt><dd>{{ round.result | join(' ') }}</dd>
+            </dl>
+        </div>
+    {% endfor %}
+    <div class="detail-card">
+        <h5>Final Round</h5>
+        <dl>
+            <dt>InvShiftRows</dt><dd>{{ result.logs.final_round.inv_shiftrows | join(' ') }}</dd>
+            <dt>InvSubBytes</dt><dd>{{ result.logs.final_round.inv_subbytes | join(' ') }}</dd>
+            <dt>Round Key</dt><dd>{{ result.logs.final_round.roundkey | join(' ') }}</dd>
+            <dt>Hasil AddRoundKey</dt><dd>{{ result.logs.final_round.result | join(' ') }}</dd>
+        </dl>
+    </div>
+{% endif %}
+
+<div class="detail-card">
+    <h5>Hasil Akhir</h5>
+    <p>{{ result.output }}</p>
+</div>
+{% endmacro %}
+
+{% macro render_saes_steps(result) %}
+<div class="detail-card">
+    <h5>Input</h5>
+    <dl>
+        <dt>Plaintext / Ciphertext</dt><dd>{{ result.input }}</dd>
+        <dt>Key</dt><dd>{{ result.key }}</dd>
+        <dt>Mode</dt><dd>{{ 'Enkripsi' if result.mode == 'encrypt' else 'Dekripsi' }}</dd>
+        <dt>Format</dt><dd>{{ result.format | capitalize }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Key Expansion</h5>
+    {% for step in result.log['keys']['steps'] %}
+        <dl>
+            <dt>{{ step.word }}</dt>
+            {% if step.previous %}<dd>Word sebelumnya: {{ step.previous }}</dd>{% endif %}
+            {% if step.rot %}<dd>RotNib: {{ step.rot }}</dd>{% endif %}
+            {% if step.sub %}<dd>SubNib: {{ step.sub }}</dd>{% endif %}
+            {% if step.rcon %}<dd>Rcon: {{ step.rcon }}</dd>{% endif %}
+            {% if step.xor_prev %}<dd>XOR dengan word sebelumnya: {{ step.xor_prev }}</dd>{% endif %}
+            {% if step.state %}<dd>State (2×2 nibble): {{ step.state[0] }}<br>{{ step.state[1] }}</dd>{% endif %}
+            <dd>Word hasil: {{ step.value }}</dd>
+        </dl>
+    {% endfor %}
+    <dl>
+        <dt>Rangkaian Penyusunan Round Keys</dt>
+        <dd>K0 = w0 + w1 -> {{ result.log['keys']['K0'] }}<br>{{ result.log['keys']['K0_state'][0] }}<br>{{ result.log['keys']['K0_state'][1] }}</dd>
+        <dd>K1 = w2 + w3 -> {{ result.log['keys']['K1'] }}<br>{{ result.log['keys']['K1_state'][0] }}<br>{{ result.log['keys']['K1_state'][1] }}</dd>
+        <dd>K2 = w4 + w5 -> {{ result.log['keys']['K2'] }}<br>{{ result.log['keys']['K2_state'][0] }}<br>{{ result.log['keys']['K2_state'][1] }}</dd>
+        <dt>Round Key K0</dt>
+        <dd>{{ result.log.k0_state[0] }}<br>{{ result.log.k0_state[1] }}</dd>
+        <dt>Round Key K1</dt>
+        <dd>{{ result.log.k1_state[0] }}<br>{{ result.log.k1_state[1] }}</dd>
+        <dt>Round Key K2</dt>
+        <dd>{{ result.log.k2_state[0] }}<br>{{ result.log.k2_state[1] }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Initial Round</h5>
+    <dl>
+        <dt>Initial State</dt>
+        <dd>{{ result.log.initial_state[0] }}<br>{{ result.log.initial_state[1] }}</dd>
+        <dt>Round Key K0</dt>
+        <dd>{{ result.log.k0_state[0] }}<br>{{ result.log.k0_state[1] }}</dd>
+        <dt>AddRoundKey</dt>
+        <dd>{{ result.log.addround0 }}</dd>
+        <dt>State hasil</dt>
+        <dd>{{ result.log.state_after_addround0[0] }}<br>{{ result.log.state_after_addround0[1] }}</dd>
+    </dl>
+</div>
+{% if result.mode == 'encrypt' %}
+<div class="detail-card">
+    <h5>Round 1</h5>
+    <dl>
+        <dt>State sebelum ronde</dt>
+        <dd>{{ result.log.state_after_addround0[0] }}<br>{{ result.log.state_after_addround0[1] }}</dd>
+        <dt>SubNib</dt>
+        <dd>{{ result.log.subnib1 }}</dd>
+        <dt>ShiftRows</dt>
+        <dd>{{ result.log.shiftrows1_state[0] }}<br>{{ result.log.shiftrows1_state[1] }}</dd>
+        <dt>MixColumns</dt>
+        <dd>{{ result.log.mixcolumns1_state[0] }}<br>{{ result.log.mixcolumns1_state[1] }}</dd>
+        <dt>Round Key K1</dt>
+        <dd>{{ result.log.k1_state[0] }}<br>{{ result.log.k1_state[1] }}</dd>
+        <dt>AddRoundKey</dt>
+        <dd>{{ result.log.addround1 }}</dd>
+        <dt>State hasil Round 1</dt>
+        <dd>{{ result.log.state_after_addround1[0] }}<br>{{ result.log.state_after_addround1[1] }}</dd>
+    </dl>
+</div>
+<div class="detail-card">
+    <h5>Round 2</h5>
+    <dl>
+        <dt>State sebelum ronde</dt>
+        <dd>{{ result.log.state_after_addround1[0] }}<br>{{ result.log.state_after_addround1[1] }}</dd>
+        <dt>SubNib</dt>
+        <dd>{{ result.log.subnib2 }}</dd>
+        <dt>ShiftRows</dt>
+        <dd>{{ result.log.shiftrows2_state[0] }}<br>{{ result.log.shiftrows2_state[1] }}</dd>
+        <dt>Round Key K2</dt>
+        <dd>{{ result.log.k2_state[0] }}<br>{{ result.log.k2_state[1] }}</dd>
+        <dt>AddRoundKey</dt>
+        <dd>{{ result.log.addround2 }}</dd>
+        <dt>State hasil Round 2</dt>
+        <dd>{{ result.log.state_after_addround2[0] }}<br>{{ result.log.state_after_addround2[1] }}</dd>
+    </dl>
+</div>
+{% else %}
+<div class="detail-card">
+    <h5>Round 2 (Dekripsi)</h5>
+    <dl>
+        <dt>State sebelum ronde</dt>
+        <dd>{{ result.log.initial_state[0] }}<br>{{ result.log.initial_state[1] }}</dd>
+        <dt>AddRoundKey K2</dt>
+        <dd>{{ result.log.addround2 }}</dd>
+        <dt>ShiftRows</dt>
+        <dd>{{ result.log.shiftrows2_state[0] }}<br>{{ result.log.shiftrows2_state[1] }}</dd>
+        <dt>InvSubNib</dt>
+        <dd>{{ result.log.inv_subnib2_state[0] }}<br>{{ result.log.inv_subnib2_state[1] }}</dd>
+        <dt>Round Key K1</dt>
+        <dd>{{ result.log.k1_state[0] }}<br>{{ result.log.k1_state[1] }}</dd>
+        <dt>AddRoundKey</dt>
+        <dd>{{ result.log.addround1 }}</dd>
+        <dt>InvMixColumns</dt>
+        <dd>{{ result.log.inv_mixcolumns1_state[0] }}<br>{{ result.log.inv_mixcolumns1_state[1] }}</dd>
+        <dt>InvShiftRows</dt>
+        <dd>{{ result.log.inv_shiftrows1_state[0] }}<br>{{ result.log.inv_shiftrows1_state[1] }}</dd>
+        <dt>InvSubNib</dt>
+        <dd>{{ result.log.inv_subnib1_state[0] }}<br>{{ result.log.inv_subnib1_state[1] }}</dd>
+        <dt>Round Key K0</dt>
+        <dd>{{ result.log.k0_state[0] }}<br>{{ result.log.k0_state[1] }}</dd>
+        <dt>AddRoundKey</dt>
+        <dd>{{ result.log.addround0 }}</dd>
+        <dt>State hasil Round 1</dt>
+        <dd>{{ result.log.state_after_addround0[0] }}<br>{{ result.log.state_after_addround0[1] }}</dd>
+    </dl>
+</div>
+{% endif %}
+<div class="detail-card">
+    <h5>Hasil Akhir</h5>
+    <dl>
+        <dt>Output Binary</dt><dd>{{ result.output }}</dd>
+        <dt>Output Hexadecimal</dt><dd>{{ result.output_hex }}</dd>
+        <dt>State akhir</dt>
+        <dd>{{ result.log.final_state[0] }}<br>{{ result.log.final_state[1] }}</dd>
+    </dl>
+</div>
+{% endmacro %}
+
+<div id="des" class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card module-card">
+            <div class="card-header">
+                <div class="module-header">
+                    <div>
+                        <h3 class="card-title">DES (Data Encryption Standard)</h3>
+                        <p class="text-muted">Input plaintext/ciphertext 64-bit dan key 64-bit. Pilih format biner atau hexadecimal, lalu gunakan tombol "Gunakan Contoh" untuk isi otomatis.</p>
+                    </div>
+                    <span class="icon-badge"><i class="fas fa-lock"></i></span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form class="module-form" method="post">
+                    <input type="hidden" name="module" value="des">
+                    <div class="form-row mb-3">
+                        <div class="form-group col-md-6">
+                            <label for="des-data">Plaintext / Ciphertext</label>
+                            <textarea name="data" id="des-data" class="form-control" rows="2" placeholder="Masukkan 64-bit data">{{ results.des.form.data if results.des and results.des.form else '' }}</textarea>
+                            <small class="input-help">64 bit: 16 hex atau 64 binary.</small>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="des-key">Key</label>
+                            <textarea name="key" id="des-key" class="form-control" rows="2" placeholder="Masukkan 64-bit key">{{ results.des.form.key if results.des and results.des.form else '' }}</textarea>
+                            <small class="input-help">64 bit: 16 hex atau 64 binary.</small>
+                        </div>
+                    </div>
+                    <div class="form-row module-actions">
+                        <div class="form-group col-md-2">
+                            <label for="des-mode">Mode</label>
+                            <select name="mode" id="des-mode" class="form-control">
+                                <option value="encrypt" {% if results.des and results.des.mode == 'encrypt' %}selected{% endif %}>Enkripsi</option>
+                                <option value="decrypt" {% if results.des and results.des.mode == 'decrypt' %}selected{% endif %}>Dekripsi</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="des-format">Format</label>
+                            <select name="format" id="des-format" class="form-control">
+                                <option value="hex" {% if results.des and results.des.format == 'hex' %}selected{% endif %}>Hexadecimal</option>
+                                <option value="bin" {% if results.des and results.des.format == 'bin' %}selected{% endif %}>Biner</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-8 text-right action-row">
+                            <button type="button" data-module="des" data-format="hex" class="btn btn-outline-primary use-example">Contoh Hex</button>
+                            <button type="button" data-module="des" data-format="bin" class="btn btn-outline-primary use-example">Contoh Bin</button>
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                            <button type="reset" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="module-result">
+                    {% if results.des %}
+                        {% if results.des.error %}
+                            <div class="alert alert-danger">{{ results.des.error }}</div>
+                        {% else %}
+                            <div class="result-box">
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Binary)</div>
+                                        <div id="des-output-bin">{{ results.des.output }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#des-output-bin">Copy Binary</button>
+                                </div>
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Hexadecimal)</div>
+                                        <div id="des-output-hex">{{ results.des.cipher_hex }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#des-output-hex">Copy Hexadecimal</button>
+                                </div>
+                            </div>
+                            {% if results.des and results.des.mode == 'encrypt' %}
+                                <button type="button" class="btn btn-sm btn-outline-info use-result-for-decrypt" data-module="des" data-format="{{ results.des.format }}" data-output="{{ results.des.cipher_hex if results.des.format == 'hex' else results.des.output }}" data-key="{{ results.des.form.key }}">Gunakan Hasil untuk Dekripsi</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-link toggle-details" data-target="#des-details">Tampilkan Solusi Penyelesaian</button>
+                            <div id="des-details" class="details d-none module-details">
+                                {{ render_des_steps(results.des) }}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="sdes" class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card module-card">
+            <div class="card-header">
+                <div class="module-header">
+                    <div>
+                        <h3 class="card-title">S-DES (Simplified DES)</h3>
+                        <p class="text-muted">Input plaintext/ciphertext 8-bit dan key 10-bit. Mode enkripsi/dekripsi tersedia, dan tombol "Gunakan Contoh" mengisi data otomatis.</p>
+                    </div>
+                    <span class="icon-badge"><i class="fas fa-key"></i></span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form class="module-form" method="post">
+                    <input type="hidden" name="module" value="sdes">
+                    <div class="form-row mb-3">
+                        <div class="form-group col-md-6">
+                            <label for="sdes-data">Plaintext / Ciphertext</label>
+                            <input type="text" name="data" id="sdes-data" class="form-control" placeholder="Contoh: 10101010" value="{{ results.sdes.form.data if results.sdes and results.sdes.form else '' }}">
+                            <small class="input-help">8 bit data.</small>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="sdes-key">Key (10-bit)</label>
+                            <input type="text" name="key" id="sdes-key" class="form-control" placeholder="Contoh: 1010000010" value="{{ results.sdes.form.key if results.sdes and results.sdes.form else '' }}">
+                            <small class="input-help">10 bit key.</small>
+                        </div>
+                    </div>
+                    <div class="form-row module-actions">
+                        <div class="form-group col-md-2">
+                            <label for="sdes-mode">Mode</label>
+                            <select name="mode" id="sdes-mode" class="form-control">
+                                <option value="encrypt" {% if results.sdes and results.sdes.mode == 'encrypt' %}selected{% endif %}>Enkripsi</option>
+                                <option value="decrypt" {% if results.sdes and results.sdes.mode == 'decrypt' %}selected{% endif %}>Dekripsi</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-10 text-right action-row">
+                            <button type="button" data-module="sdes" class="btn btn-outline-success use-example">Contoh</button>
+                            <button type="submit" class="btn btn-success">Submit</button>
+                            <button type="reset" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="module-result">
+                    {% if results.sdes %}
+                        {% if results.sdes.error %}
+                            <div class="alert alert-danger">{{ results.sdes.error }}</div>
+                        {% else %}
+                            <div class="result-box">
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Binary)</div>
+                                        <div id="sdes-output-bin">{{ results.sdes.output }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#sdes-output-bin">Copy Binary</button>
+                                </div>
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Hexadecimal)</div>
+                                        <div id="sdes-output-hex">{{ results.sdes.output_hex }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#sdes-output-hex">Copy Hexadecimal</button>
+                                </div>
+                            </div>
+                            {% if results.sdes and results.sdes.mode == 'encrypt' %}
+                                <button type="button" class="btn btn-sm btn-outline-info use-result-for-decrypt" data-module="sdes" data-format="bin" data-output="{{ results.sdes.output }}" data-key="{{ results.sdes.form.key }}">Gunakan Hasil untuk Dekripsi</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-link toggle-details" data-target="#sdes-details">Tampilkan Solusi Penyelesaian</button>
+                            <div id="sdes-details" class="details d-none module-details">
+                                {{ render_sdes_steps(results.sdes) }}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="aes" class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card module-card">
+            <div class="card-header">
+                <div class="module-header">
+                    <div>
+                        <h3 class="card-title">AES-128</h3>
+                        <p class="text-muted">Input plaintext/ciphertext 128-bit dan key 128-bit dalam format hexadecimal, lalu gunakan tombol "Gunakan Contoh" untuk isi otomatis.</p>
+                    </div>
+                    <span class="icon-badge"><i class="fas fa-cubes"></i></span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form class="module-form" method="post">
+                    <input type="hidden" name="module" value="aes">
+                    <div class="form-row mb-3">
+                        <div class="form-group col-md-6">
+                            <label for="aes-data">Plaintext / Ciphertext (32 hex digit)</label>
+                            <input type="text" name="data" id="aes-data" class="form-control" placeholder="00112233445566778899AABBCCDDEEFF" value="{{ results.aes.form.data if results.aes and results.aes.form else '' }}">
+                            <small class="input-help">32 digit heksadesimal.</small>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="aes-key">Key (32 hex digit)</label>
+                            <input type="text" name="key" id="aes-key" class="form-control" placeholder="000102030405060708090A0B0C0D0E0F" value="{{ results.aes.form.key if results.aes and results.aes.form else '' }}">
+                            <small class="input-help">32 digit heksadesimal.</small>
+                        </div>
+                    </div>
+                    <div class="form-row module-actions">
+                        <div class="form-group col-md-2">
+                            <label for="aes-mode">Mode</label>
+                            <select name="mode" id="aes-mode" class="form-control">
+                                <option value="encrypt" {% if results.aes and results.aes.mode == 'encrypt' %}selected{% endif %}>Enkripsi</option>
+                                <option value="decrypt" {% if results.aes and results.aes.mode == 'decrypt' %}selected{% endif %}>Dekripsi</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-10 text-right action-row">
+                            <button type="button" data-module="aes" class="btn btn-outline-warning use-example">Contoh</button>
+                            <button type="submit" class="btn btn-warning">Submit</button>
+                            <button type="reset" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="module-result">
+                    {% if results.aes %}
+                        {% if results.aes.error %}
+                            <div class="alert alert-danger">{{ results.aes.error }}</div>
+                        {% else %}
+                            <div class="result-box">
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Hexadecimal)</div>
+                                        <div id="aes-output-hex">{{ results.aes.output }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#aes-output-hex">Copy Hexadecimal</button>
+                                </div>
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Binary)</div>
+                                        <div id="aes-output-bin">{{ results.aes.output_binary }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#aes-output-bin">Copy Binary</button>
+                                </div>
+                            </div>
+                            {% if results.aes and results.aes.mode == 'encrypt' %}
+                                <button type="button" class="btn btn-sm btn-outline-info use-result-for-decrypt" data-module="aes" data-format="hex" data-output="{{ results.aes.output }}" data-key="{{ results.aes.form.key }}">Gunakan Hasil untuk Dekripsi</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-link toggle-details" data-target="#aes-details">Tampilkan Solusi Penyelesaian</button>
+                            <div id="aes-details" class="details d-none module-details">
+                                {{ render_aes_steps(results.aes) }}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="saes" class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card module-card">
+            <div class="card-header">
+                <div class="module-header">
+                    <div>
+                        <h3 class="card-title">S-AES (Simplified AES)</h3>
+                        <p class="text-muted">Input plaintext/ciphertext 16-bit dan key 16-bit dalam format biner atau hexadecimal, lalu gunakan tombol "Gunakan Contoh" untuk isi otomatis.</p>
+                    </div>
+                    <span class="icon-badge"><i class="fas fa-project-diagram"></i></span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form class="module-form" method="post">
+                    <input type="hidden" name="module" value="saes">
+                    <div class="form-row mb-3">
+                        <div class="form-group col-md-6">
+                            <label for="saes-data">Plaintext / Ciphertext</label>
+                            <input type="text" name="data" id="saes-data" class="form-control" placeholder="Contoh: 1010000010110011" value="{{ results.saes.form.data if results.saes and results.saes.form else '' }}">
+                            <small class="input-help">16 bit data atau 4 digit hex.</small>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="saes-key">Key</label>
+                            <input type="text" name="key" id="saes-key" class="form-control" placeholder="Contoh: 0100101011110101" value="{{ results.saes.form.key if results.saes and results.saes.form else '' }}">
+                            <small class="input-help">16 bit key atau 4 digit hex.</small>
+                        </div>
+                    </div>
+                    <div class="form-row module-actions">
+                        <div class="form-group col-md-2">
+                            <label for="saes-mode">Mode</label>
+                            <select name="mode" id="saes-mode" class="form-control">
+                                <option value="encrypt" {% if results.saes and results.saes.mode == 'encrypt' %}selected{% endif %}>Enkripsi</option>
+                                <option value="decrypt" {% if results.saes and results.saes.mode == 'decrypt' %}selected{% endif %}>Dekripsi</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="saes-format">Format</label>
+                            <select name="format" id="saes-format" class="form-control">
+                                <option value="bin" {% if results.saes and results.saes.format == 'bin' %}selected{% endif %}>Biner</option>
+                                <option value="hex" {% if results.saes and results.saes.format == 'hex' %}selected{% endif %}>Hexadecimal</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-8 text-right action-row">
+                            <button type="button" data-module="saes" data-format="hex" class="btn btn-outline-danger use-example">Contoh Hex</button>
+                            <button type="button" data-module="saes" data-format="bin" class="btn btn-outline-danger use-example">Contoh Bin</button>
+                            <button type="submit" class="btn btn-danger">Submit</button>
+                            <button type="reset" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="module-result">
+                    {% if results.saes %}
+                        {% if results.saes.error %}
+                            <div class="alert alert-danger">{{ results.saes.error }}</div>
+                        {% else %}
+                            <div class="result-box">
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Binary)</div>
+                                        <div id="saes-output-bin">{{ results.saes.output }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#saes-output-bin">Copy Binary</button>
+                                </div>
+                                <div class="result-row">
+                                    <div>
+                                        <div class="result-label">Output (Hexadecimal)</div>
+                                        <div id="saes-output-hex">{{ results.saes.output_hex }}</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" data-copy-target="#saes-output-hex">Copy Hexadecimal</button>
+                                </div>
+                            </div>
+                            {% if results.saes and results.saes.mode == 'encrypt' %}
+                                <button type="button" class="btn btn-sm btn-outline-info use-result-for-decrypt" data-module="saes" data-format="{{ results.saes.format }}" data-output="{{ results.saes.output if results.saes.format == 'bin' else results.saes.output_hex }}" data-key="{{ results.saes.form.key }}">Gunakan Hasil untuk Dekripsi</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-link toggle-details" data-target="#saes-details">Tampilkan Solusi Penyelesaian</button>
+                            <div id="saes-details" class="details d-none module-details">
+                                {{ render_saes_steps(results.saes) }}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
